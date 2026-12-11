@@ -408,7 +408,7 @@ export const INTERFACE_CAPTIVE_SCHEMA = (t, useDefault = false) => {
       'walled-garden-ipaddr': array().of(string()).default(undefined),
       'web-root': string().default(undefined),
       'idle-timeout': number().lessThan(65535).integer().default(undefined),
-      'session-timeout': number().positive().lessThan(65535).integer().default(undefined),
+      'session-timeout': number().moreThan(-1).lessThan(65535).integer().default(undefined),
       // Only if auto-mode is "credentials"
       credentials: array()
         .when('auth-mode', {

@@ -14,6 +14,7 @@ const Captive = ({ editing, namePrefix }: Props) => {
     if (e.target.value === 'radius') {
       onChange({
         'idle-timeout': 600,
+        'session-timeout': 0,
         'auth-mode': 'radius',
         'auth-server': '',
         'auth-secret': '',
@@ -23,6 +24,8 @@ const Captive = ({ editing, namePrefix }: Props) => {
     } else if (e.target.value === 'uam') {
       onChange({
         'walled-garden-fqdn': [],
+        'idle-timeout': 600,
+        'session-timeout': 0,
         'auth-mode': 'uam',
         'auth-server': '',
         'auth-secret': '',
@@ -36,13 +39,14 @@ const Captive = ({ editing, namePrefix }: Props) => {
     } else if (e.target.value === 'credentials') {
       onChange({
         'idle-timeout': 600,
+        'session-timeout': 0,
         'auth-mode': 'credentials',
         credentials: [],
       });
     } else if (e.target.value === 'none') {
       onChange(undefined);
     } else {
-      onChange({ 'idle-timeout': 600, 'auth-mode': e.target.value });
+      onChange({ 'idle-timeout': 600, 'session-timeout': 0, 'auth-mode': e.target.value });
     }
   };
 

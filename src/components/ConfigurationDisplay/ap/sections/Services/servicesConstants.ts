@@ -384,7 +384,7 @@ export const getSubSectionDefaults = (t, sub) => {
     case 'fingerprint':
       return SERVICES_FINGERPRINT_SCHEMA(t, true).cast();
     case 'captive':
-      return { 'auth-mode': 'click-to-continue', 'idle-timeout': 600 };
+      return { 'auth-mode': 'click-to-continue', 'idle-timeout': 600, 'session-timeout': 0 };
     default:
       return null;
   }
