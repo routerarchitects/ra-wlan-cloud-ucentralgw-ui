@@ -48,6 +48,15 @@ const Ssh = ({ editing }) => {
             isRequired
             w={24}
           />
+          <NumberField
+            name="configuration.ssh.idle-timeout"
+            label="idle-timeout"
+            definitionKey="service.ssh.idle-timeout"
+            isDisabled={!editing}
+            emptyIsUndefined
+            acceptEmptyValue
+            w={24}
+          />
           <ToggleField
             name="configuration.ssh.password-authentication"
             label="password-authentication"
