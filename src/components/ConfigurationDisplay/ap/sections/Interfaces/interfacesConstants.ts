@@ -395,7 +395,10 @@ export const INTERFACE_SSID_RRM_SCHEMA = (t, useDefault = false) => {
 export const INTERFACE_CAPTIVE_SCHEMA = (t, useDefault = false) => {
   const shape = object()
     .shape({
-      'auto-mode': string().required(t('form.required')).default('click'),
+      'auth-mode': string()
+        .oneOf(['click-to-continue', 'radius', 'credentials', 'uam'])
+        .required(t('form.required'))
+        .default(useDefault ? 'click-to-continue' : undefined),
       'walled-garden-fqdn': array()
         .when('auth-mode', {
           is: 'uam',
@@ -405,7 +408,7 @@ export const INTERFACE_CAPTIVE_SCHEMA = (t, useDefault = false) => {
       'walled-garden-ipaddr': array().of(string()).default(undefined),
       'web-root': string().default(undefined),
       'idle-timeout': number().lessThan(65535).integer().default(undefined),
-      'session-timeout': number().positive().lessThan(65535).integer().default(undefined),
+      'session-timeout': number().moreThan(-1).lessThan(65535).integer().default(undefined),
       // Only if auto-mode is "credentials"
       credentials: array()
         .when('auth-mode', {
@@ -418,6 +421,7 @@ export const INTERFACE_CAPTIVE_SCHEMA = (t, useDefault = false) => {
                   password: string().required(t('form.required')).default(''),
                 }),
               )
+              .required(t('form.required'))
               .min(1, t('form.required')),
         })
         .default(undefined),

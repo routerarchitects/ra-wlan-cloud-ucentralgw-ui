@@ -14,28 +14,39 @@ const Captive = ({ editing, namePrefix }: Props) => {
     if (e.target.value === 'radius') {
       onChange({
         'idle-timeout': 600,
-        'auth-mode': e.target.value,
-        'auth-server': '192.168.1.10',
-        'auth-secret': 'secret',
-        // 'aut-port': 1812,
+        'session-timeout': 0,
+        'auth-mode': 'radius',
+        'auth-server': '',
+        'auth-secret': '',
+        'auth-port': 1812,
+        'acct-port': 1813,
       });
     } else if (e.target.value === 'uam') {
       onChange({
         'walled-garden-fqdn': [],
-        // 'idle-timeout': 600,
-        'auth-mode': e.target.value,
-        'auth-server': '192.168.1.10',
-        'auth-secret': 'secret',
+        'idle-timeout': 600,
+        'session-timeout': 0,
+        'auth-mode': 'uam',
+        'auth-server': '',
+        'auth-secret': '',
+        'auth-port': 1812,
+        'acct-port': 1813,
         'mac-auth': false,
         'uam-port': 3990,
-        // 'uam-secret': 'secret',
-        'uam-server': 'https://YOUR-LOGIN-ADDRESS.YOURS',
-        nasid: 'TestLab',
+        'uam-server': '',
+        nasid: '',
+      });
+    } else if (e.target.value === 'credentials') {
+      onChange({
+        'idle-timeout': 600,
+        'session-timeout': 0,
+        'auth-mode': 'credentials',
+        credentials: [],
       });
     } else if (e.target.value === 'none') {
       onChange(undefined);
     } else {
-      onChange({ 'idle-timeout': 600, 'auth-mode': e.target.value });
+      onChange({ 'idle-timeout': 600, 'session-timeout': 0, 'auth-mode': e.target.value });
     }
   };
 

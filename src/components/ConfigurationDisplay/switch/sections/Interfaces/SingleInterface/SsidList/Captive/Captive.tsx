@@ -113,10 +113,10 @@ const CaptiveForm = ({ isDisabled, namePrefix, onAuthModeChange, authMode }: Pro
           )}
           {authMode === 'uam' && (
             <>
-              <StringField {...fieldProps('uam-server')} isRequired />
+              <StringField {...fieldProps('uam-server')} placeholder="Example: https://login.example.com" isRequired />
               <StringField {...fieldProps('uam-secret')} hideButton />
               <NumberField {...fieldProps('uam-port')} isRequired />
-              <StringField {...fieldProps('nasid')} isRequired />
+              <StringField {...fieldProps('nasid')} placeholder="Example: nas01" isRequired />
               <StringField {...fieldProps('nasmac')} emptyIsUndefined />
               <SelectField
                 {...fieldProps('mac-format')}
@@ -142,10 +142,10 @@ const CaptiveForm = ({ isDisabled, namePrefix, onAuthModeChange, authMode }: Pro
           )}
           {(authMode === 'radius' || authMode === 'uam') && (
             <>
-              <StringField {...fieldProps('auth-server')} isRequired />
-              <StringField {...fieldProps('auth-secret')} isRequired hideButton />
+              <StringField {...fieldProps('auth-server')} placeholder="Example: login.example.com" isRequired />
+              <StringField {...fieldProps('auth-secret')} placeholder="Example: secret" isRequired hideButton />
               <NumberField {...fieldProps('auth-port')} isRequired />
-              <StringField {...fieldProps('acct-server')} emptyIsUndefined />
+              <StringField {...fieldProps('acct-server')} placeholder="Example: login.example.com" emptyIsUndefined />
               <StringField {...fieldProps('acct-secret')} emptyIsUndefined hideButton />
               <NumberField {...fieldProps('acct-port')} emptyIsUndefined acceptEmptyValue />
               <NumberField {...fieldProps('acct-interval')} emptyIsUndefined acceptEmptyValue />
