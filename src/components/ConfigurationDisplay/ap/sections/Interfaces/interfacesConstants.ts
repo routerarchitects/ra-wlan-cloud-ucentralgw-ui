@@ -395,7 +395,10 @@ export const INTERFACE_SSID_RRM_SCHEMA = (t, useDefault = false) => {
 export const INTERFACE_CAPTIVE_SCHEMA = (t, useDefault = false) => {
   const shape = object()
     .shape({
-      'auto-mode': string().required(t('form.required')).default('click'),
+      'auth-mode': string()
+        .oneOf(['click-to-continue', 'radius', 'credentials', 'uam'])
+        .required(t('form.required'))
+        .default(useDefault ? 'click-to-continue' : undefined),
       'walled-garden-fqdn': array()
         .when('auth-mode', {
           is: 'uam',
@@ -418,6 +421,7 @@ export const INTERFACE_CAPTIVE_SCHEMA = (t, useDefault = false) => {
                   password: string().required(t('form.required')).default(''),
                 }),
               )
+              .required(t('form.required'))
               .min(1, t('form.required')),
         })
         .default(undefined),
