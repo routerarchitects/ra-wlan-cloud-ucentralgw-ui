@@ -20,6 +20,7 @@ interface Props extends FieldInputProps<string | undefined | string[]> {
   hideArrows: boolean;
   unit?: string;
   w?: string | number;
+  placeholder?: string;
 }
 
 const NumberInput: React.FC<Props> = ({
@@ -36,6 +37,7 @@ const NumberInput: React.FC<Props> = ({
   isDisabled,
   w,
   definitionKey,
+  placeholder,
 }) => {
   if (element)
     return (
@@ -66,7 +68,7 @@ const NumberInput: React.FC<Props> = ({
             w={w}
             _disabled={{ opacity: 0.8, cursor: 'not-allowed' }}
           >
-            <NumberInputField border="2px solid" />
+            <NumberInputField border="2px solid" placeholder={placeholder} />
             <NumberInputStepper hidden={hideArrows}>
               <NumberIncrementStepper />
               <NumberDecrementStepper />
@@ -84,7 +86,7 @@ const NumberInput: React.FC<Props> = ({
           fontSize="sm"
           w={w}
         >
-          <NumberInputField border="2px solid" />
+          <NumberInputField border="2px solid" placeholder={placeholder} />
           <NumberInputStepper hidden={hideArrows}>
             <NumberIncrementStepper />
             <NumberDecrementStepper />

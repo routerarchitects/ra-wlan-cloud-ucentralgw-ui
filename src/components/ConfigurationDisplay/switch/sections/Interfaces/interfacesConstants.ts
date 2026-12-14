@@ -2,7 +2,10 @@ import { object, number, string, array, bool, lazy } from 'yup';
 import {
   isValidPortRange,
   isValidPortRanges,
-  testFqdnHostname,
+  testCaptiveRadiusHost,
+  testCaptiveUamUrl,
+  testCaptiveWalledGardenFqdn,
+  testCaptiveWalledGardenIp,
   testIpv4,
   testIpv6,
   testLeaseTime,
@@ -387,10 +390,8 @@ export const INTERFACE_SSID_RRM_SCHEMA = (t, useDefault = false) => {
   return useDefault ? shape : shape.nullable().default(undefined);
 };
 
-const isValidHostOrIp = (v?: string) => !v || testIpv4(v) || testIpv6(v) || testFqdnHostname(v);
-const isValidWalledGardenFqdn = (v?: string) => !v || testFqdnHostname(v.replace(/^\*\./, ''));
-const isValidWalledGardenIp = (v?: string) => !v || testIpv4(v) || testIpv6(v);
-const isValidUamUrl = (v?: string) => !v || /^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(v);
+const hasCaptiveValue = (val: unknown) =>
+  typeof val === 'string' ? val.trim().length > 0 : val !== undefined && val !== null;
 
 export const INTERFACE_CAPTIVE_SCHEMA = (t, useDefault = false) => {
   const shape = object()
@@ -400,10 +401,10 @@ export const INTERFACE_CAPTIVE_SCHEMA = (t, useDefault = false) => {
         .required(t('form.required'))
         .default(useDefault ? 'click-to-continue' : undefined),
       'walled-garden-fqdn': array()
-        .of(string().test('fqdn-test', t('form.invalid_fqdn'), isValidWalledGardenFqdn))
+        .of(string().test('fqdn-test', t('form.invalid_fqdn'), testCaptiveWalledGardenFqdn))
         .default(undefined),
       'walled-garden-ipaddr': array()
-        .of(string().test('ip-test', t('form.invalid_ip'), isValidWalledGardenIp))
+        .of(string().test('ip-test', t('form.invalid_ip'), testCaptiveWalledGardenIp))
         .default(undefined),
       'web-root': string().default(undefined),
       'idle-timeout': number().moreThan(-1).lessThan(65535).integer().default(undefined),
@@ -431,7 +432,7 @@ export const INTERFACE_CAPTIVE_SCHEMA = (t, useDefault = false) => {
           then: (schema) =>
             schema
               .required(t('form.required'))
-              .test('host-or-ip-test', t('form.invalid_host'), isValidHostOrIp)
+              .test('host-or-ip-test', t('form.invalid_host'), testCaptiveRadiusHost)
               .default(''),
         })
         .default(undefined),
@@ -452,28 +453,47 @@ export const INTERFACE_CAPTIVE_SCHEMA = (t, useDefault = false) => {
       'acct-server': string()
         .when('auth-mode', {
           is: (authMode) => authMode === 'radius' || authMode === 'uam',
-          then: (schema) => schema.test('host-or-ip-test', t('form.invalid_host'), isValidHostOrIp).default(undefined),
+          then: (schema) =>
+            schema
+              .test('acct-server-required', t('form.required'), function (value) {
+                const {
+                  'acct-secret': acctSecret,
+                  'acct-port': acctPort,
+                  'acct-interval': acctInterval,
+                } = this.parent || {};
+                const hasAnyAcctParam =
+                  hasCaptiveValue(acctSecret) || hasCaptiveValue(acctPort) || hasCaptiveValue(acctInterval);
+                return !(hasAnyAcctParam && !hasCaptiveValue(value));
+              })
+              .test('host-or-ip-test', t('form.invalid_host'), testCaptiveRadiusHost)
+              .default(undefined),
           else: (schema) => schema.default(undefined),
         })
         .default(undefined),
       'acct-secret': string()
         .when(['auth-mode', 'acct-server'], {
-          is: (authMode, acctServer) => (authMode === 'radius' || authMode === 'uam') && Boolean(acctServer),
-          then: (schema) => schema.required(t('form.required')).default(''),
+          is: (authMode, acctServer) => (authMode === 'radius' || authMode === 'uam') && hasCaptiveValue(acctServer),
+          then: (schema) => schema.required(t('form.required')).default(undefined),
           else: (schema) => schema.default(undefined),
         })
         .default(undefined),
       'acct-port': number()
-        .when('auth-mode', {
-          is: (authMode) => authMode === 'radius' || authMode === 'uam',
-          then: (schema) => schema.moreThan(1023).lessThan(65536).integer().default(undefined),
-          else: (schema) => schema.default(undefined),
+        .when(['auth-mode', 'acct-server'], {
+          is: (authMode, acctServer) => (authMode === 'radius' || authMode === 'uam') && hasCaptiveValue(acctServer),
+          then: (schema) => schema.moreThan(1023).lessThan(65536).integer().default(1813),
+          else: (schema) =>
+            schema.when('auth-mode', {
+              is: (authMode) => authMode === 'radius' || authMode === 'uam',
+              then: (s) => s.moreThan(1023).lessThan(65536).integer().default(undefined),
+              else: (s) => s.default(undefined),
+            }),
         })
         .default(undefined),
       'acct-interval': number()
         .when('auth-mode', {
           is: (authMode) => authMode === 'radius' || authMode === 'uam',
           then: (schema) => schema.positive().lessThan(65536).integer().default(undefined),
+          else: (schema) => schema.default(undefined),
         })
         .default(undefined),
       // Only UAM fields
@@ -483,7 +503,7 @@ export const INTERFACE_CAPTIVE_SCHEMA = (t, useDefault = false) => {
           then: (schema) =>
             schema
               .required(t('form.required'))
-              .test('url-test', t('form.invalid_url'), isValidUamUrl)
+              .test('url-test', t('form.invalid_url'), testCaptiveUamUrl)
               .default(''),
         })
         .default(undefined),

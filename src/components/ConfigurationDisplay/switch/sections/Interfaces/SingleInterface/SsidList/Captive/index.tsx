@@ -50,6 +50,46 @@ const Captive = ({ editing, namePrefix }: Props) => {
   };
 
   const mode = value?.['auth-mode'] as string | undefined;
+  const acctServer = value?.['acct-server'];
+  const acctSecret = value?.['acct-secret'];
+  const acctPort = value?.['acct-port'];
+  const acctInterval = value?.['acct-interval'];
+
+  const hasAcctServer =
+    typeof acctServer === 'string' ? acctServer.trim().length > 0 : Boolean(acctServer);
+  const hasAnyAcctParam =
+    (typeof acctSecret === 'string' ? acctSecret.trim().length > 0 : Boolean(acctSecret)) ||
+    (acctPort !== undefined && acctPort !== null && acctPort !== '') ||
+    (acctInterval !== undefined && acctInterval !== null && acctInterval !== '');
+
+  const prevAcctServerRef = React.useRef<boolean>(hasAcctServer);
+  const autoPopulatedAcctPortRef = React.useRef<boolean>(false);
+
+  React.useEffect(() => {
+    if (!value) {
+      prevAcctServerRef.current = false;
+      autoPopulatedAcctPortRef.current = false;
+      return;
+    }
+
+    if (
+      !prevAcctServerRef.current &&
+      hasAcctServer &&
+      (acctPort === undefined || acctPort === null || acctPort === '')
+    ) {
+      autoPopulatedAcctPortRef.current = true;
+      onChange({ ...value, 'acct-port': 1813 });
+    } else if (prevAcctServerRef.current && !hasAcctServer && autoPopulatedAcctPortRef.current && acctPort === 1813) {
+      autoPopulatedAcctPortRef.current = false;
+      const next = { ...value };
+      delete next['acct-port'];
+      onChange(next);
+    } else if (acctPort !== 1813) {
+      autoPopulatedAcctPortRef.current = false;
+    }
+
+    prevAcctServerRef.current = hasAcctServer;
+  }, [hasAcctServer, acctPort, value, onChange]);
 
   return (
     <CaptiveForm
@@ -57,6 +97,8 @@ const Captive = ({ editing, namePrefix }: Props) => {
       namePrefix={namePrefix}
       authMode={mode}
       onAuthModeChange={handleAuthModeChange}
+      isAcctServerRequired={!hasAcctServer && hasAnyAcctParam}
+      isAcctSecretRequired={hasAcctServer}
     />
   );
 };

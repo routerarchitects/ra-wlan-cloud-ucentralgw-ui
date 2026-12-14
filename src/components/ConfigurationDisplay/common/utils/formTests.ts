@@ -304,3 +304,88 @@ export const testStaticIpv4ClassE = (str?: unknown): boolean => {
   }
   return false;
 };
+
+const STRICT_IPV4_RE = /^((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
+const STRICT_IPV4_CIDR_RE =
+  /^((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\/(3[0-2]|[12]?\d))?$/;
+const HOSTNAME_LABEL_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/;
+
+const isStrictIpv4 = (ip: string, allowCidr = false): boolean =>
+  (allowCidr ? STRICT_IPV4_CIDR_RE : STRICT_IPV4_RE).test(ip);
+
+const isStrictIpv6 = (ip: string, allowCidr = false): boolean => {
+  if (!ip || /\s/.test(ip)) return false;
+  let addr = ip;
+  if (ip.includes('/')) {
+    if (!allowCidr) return false;
+    const parts = ip.split('/');
+    if (parts.length !== 2 || !/^\d{1,3}$/.test(parts[1] ?? '')) return false;
+    const prefix = Number(parts[1]);
+    if (prefix < 0 || prefix > 128) return false;
+    addr = parts[0] ?? '';
+  }
+  if (!addr.includes(':')) return false;
+  try {
+    // Use WHATWG URL parser for strict RFC IPv6 literal validation.
+    // eslint-disable-next-line no-new
+    new URL(`http://[${addr}]`);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const isStrictHostname = (host: string): boolean => {
+  if (!host || /\s/.test(host)) return false;
+  const trimmed = host.endsWith('.') ? host.slice(0, -1) : host;
+  if (!trimmed || trimmed.length > 253) return false;
+  const labels = trimmed.split('.');
+  if (labels.length < 2) return false;
+  if (!labels.every((label) => HOSTNAME_LABEL_RE.test(label))) return false;
+  const tld = labels[labels.length - 1] ?? '';
+  return !/^\d+$/.test(tld);
+};
+
+export const testCaptiveUamUrl = (value?: string): boolean => {
+  if (!value) return true;
+  if (/\s/.test(value)) return false;
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    if (parsed.username || parsed.password || !parsed.hostname) return false;
+    if (parsed.port) {
+      const port = Number(parsed.port);
+      if (!Number.isInteger(port) || port < 1 || port > 65535) return false;
+    }
+    const { hostname } = parsed;
+    if (hostname.startsWith('[') && hostname.endsWith(']')) {
+      return isStrictIpv6(hostname.slice(1, -1), false);
+    }
+    if (/^\d+(?:\.\d+)*$/.test(hostname)) {
+      return isStrictIpv4(hostname, false);
+    }
+    return isStrictHostname(hostname);
+  } catch {
+    return false;
+  }
+};
+
+export const testCaptiveRadiusHost = (value?: string): boolean => {
+  if (!value) return true;
+  if (/\s|[/?#]/.test(value)) return false;
+  return isStrictIpv4(value, false) || isStrictIpv6(value, false) || isStrictHostname(value);
+};
+
+export const testCaptiveWalledGardenFqdn = (value?: string): boolean => {
+  if (!value) return true;
+  if (/\s/.test(value)) return false;
+  const candidate = value.startsWith('*.') ? value.slice(2) : value;
+  if (candidate.includes('*')) return false;
+  return isStrictHostname(candidate);
+};
+
+export const testCaptiveWalledGardenIp = (value?: string): boolean => {
+  if (!value) return true;
+  if (/\s/.test(value)) return false;
+  return isStrictIpv4(value, true) || isStrictIpv6(value, true);
+};

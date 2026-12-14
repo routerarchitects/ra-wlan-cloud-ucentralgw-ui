@@ -24,9 +24,18 @@ interface Props {
   namePrefix: string;
   onAuthModeChange?: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   authMode?: string;
+  isAcctServerRequired?: boolean;
+  isAcctSecretRequired?: boolean;
 }
 
-const CaptiveForm = ({ isDisabled, namePrefix, onAuthModeChange, authMode }: Props) => {
+const CaptiveForm = ({
+  isDisabled,
+  namePrefix,
+  onAuthModeChange,
+  authMode,
+  isAcctServerRequired,
+  isAcctSecretRequired,
+}: Props) => {
   const fieldProps = (suffix: string, label: string, definitionPrefix = 'service.captive') => ({
     name: `${namePrefix}.${suffix}`,
     label,
@@ -205,7 +214,8 @@ const CaptiveForm = ({ isDisabled, namePrefix, onAuthModeChange, authMode }: Pro
                 <SimpleGrid minChildWidth="260px" spacing={4} w="100%">
                   <StringField
                     {...fieldProps('acct-server', 'Accounting Server', 'service.captive.radius')}
-                    placeholder="e.g. accounting.example.com"
+                    placeholder="e.g. radius.example.com"
+                    isRequired={isAcctServerRequired}
                     emptyIsUndefined
                   />
                   <NumberField
@@ -217,12 +227,13 @@ const CaptiveForm = ({ isDisabled, namePrefix, onAuthModeChange, authMode }: Pro
                   <StringField
                     {...fieldProps('acct-secret', 'Accounting Shared Secret', 'service.captive.radius')}
                     placeholder="Enter shared secret"
+                    isRequired={isAcctSecretRequired}
                     emptyIsUndefined
                     hideButton
                   />
                   <NumberField
                     {...fieldProps('acct-interval', 'Interim Accounting Interval (s)', 'service.captive.radius')}
-                    placeholder="Default: 600"
+                    placeholder="e.g. 600"
                     emptyIsUndefined
                     acceptEmptyValue
                   />
