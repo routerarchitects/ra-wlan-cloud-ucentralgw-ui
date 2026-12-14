@@ -26,6 +26,7 @@ interface Props {
   authMode?: string;
   isAcctServerRequired?: boolean;
   isAcctSecretRequired?: boolean;
+  onAcctPortBlur?: () => void;
 }
 
 const CaptiveForm = ({
@@ -35,6 +36,7 @@ const CaptiveForm = ({
   authMode,
   isAcctServerRequired,
   isAcctSecretRequired,
+  onAcctPortBlur,
 }: Props) => {
   const fieldProps = (suffix: string, label: string, definitionPrefix = 'service.captive') => ({
     name: `${namePrefix}.${suffix}`,
@@ -218,12 +220,14 @@ const CaptiveForm = ({
                     isRequired={isAcctServerRequired}
                     emptyIsUndefined
                   />
-                  <NumberField
-                    {...fieldProps('acct-port', 'Accounting Port', 'service.captive.radius')}
-                    placeholder="Default: 1813"
-                    emptyIsUndefined
-                    acceptEmptyValue
-                  />
+                  <Box onBlur={onAcctPortBlur}>
+                    <NumberField
+                      {...fieldProps('acct-port', 'Accounting Port', 'service.captive.radius')}
+                      placeholder="Default: 1813"
+                      emptyIsUndefined
+                      acceptEmptyValue
+                    />
+                  </Box>
                   <StringField
                     {...fieldProps('acct-secret', 'Accounting Shared Secret', 'service.captive.radius')}
                     placeholder="Enter shared secret"

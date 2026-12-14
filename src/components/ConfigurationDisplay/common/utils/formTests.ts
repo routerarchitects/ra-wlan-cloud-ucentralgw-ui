@@ -324,12 +324,16 @@ const isStrictIpv6 = (ip: string, allowCidr = false): boolean => {
     if (prefix < 0 || prefix > 128) return false;
     addr = parts[0] ?? '';
   }
-  if (!addr.includes(':')) return false;
+  if (!addr || /[[\]?#]/.test(addr) || !addr.includes(':')) return false;
   try {
     // Use WHATWG URL parser for strict RFC IPv6 literal validation.
-    // eslint-disable-next-line no-new
-    new URL(`http://[${addr}]`);
-    return true;
+    const parsed = new URL(`http://[${addr}]`);
+    return (
+      parsed.hostname.startsWith('[') &&
+      parsed.hostname.endsWith(']') &&
+      !parsed.search &&
+      !parsed.hash
+    );
   } catch {
     return false;
   }
@@ -348,7 +352,7 @@ const isStrictHostname = (host: string): boolean => {
 
 export const testCaptiveUamUrl = (value?: string): boolean => {
   if (!value) return true;
-  if (/\s/.test(value)) return false;
+  if (/\s/.test(value) || !/^https?:\/\//i.test(value)) return false;
   try {
     const parsed = new URL(value);
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;

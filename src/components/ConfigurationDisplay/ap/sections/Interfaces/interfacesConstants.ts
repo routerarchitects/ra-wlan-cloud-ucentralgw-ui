@@ -479,7 +479,11 @@ export const INTERFACE_CAPTIVE_SCHEMA = (t, useDefault = false) => {
       'acct-secret': string()
         .when(['auth-mode', 'acct-server'], {
           is: (authMode, acctServer) => (authMode === 'radius' || authMode === 'uam') && hasCaptiveValue(acctServer),
-          then: (schema) => schema.required(t('form.required')).default(undefined),
+          then: (schema) =>
+            schema
+              .required(t('form.required'))
+              .test('acct-secret-required', t('form.required'), (val) => hasCaptiveValue(val))
+              .default(undefined),
           else: (schema) => schema.default(undefined),
         })
         .default(undefined),
