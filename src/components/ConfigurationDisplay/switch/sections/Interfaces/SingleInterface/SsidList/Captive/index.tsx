@@ -33,6 +33,7 @@ const Captive = ({ editing, namePrefix }: Props) => {
         'uam-port': 3990,
         'uam-server': '',
         nasid: '',
+        'final-redirect-url': 'uam',
       });
     } else if (e.target.value === 'credentials') {
       onChange({
