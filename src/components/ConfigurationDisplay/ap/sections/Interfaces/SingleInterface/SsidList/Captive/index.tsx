@@ -19,23 +19,21 @@ const Captive = ({ editing, namePrefix }: Props) => {
         'auth-server': '',
         'auth-secret': '',
         'auth-port': 1812,
-        'acct-port': 1813,
       });
     } else if (e.target.value === 'uam') {
       onChange({
-        'walled-garden-fqdn': [],
         'idle-timeout': 600,
         'session-timeout': 0,
         'auth-mode': 'uam',
         'auth-server': '',
         'auth-secret': '',
         'auth-port': 1812,
-        'acct-port': 1813,
         'mac-auth': false,
         'uam-port': 3990,
         'uam-server': '',
         nasid: '',
-        'final-redirect-url': 'uam',
+        'mac-format': 'aabbccddeeff',
+        'final-redirect-url': 'default',
       });
     } else if (e.target.value === 'credentials') {
       onChange({

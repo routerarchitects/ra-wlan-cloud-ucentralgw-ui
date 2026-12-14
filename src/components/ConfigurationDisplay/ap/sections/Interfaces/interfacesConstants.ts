@@ -2,6 +2,7 @@ import { object, number, string, array, bool, lazy } from 'yup';
 import {
   isValidPortRange,
   isValidPortRanges,
+  testFqdnHostname,
   testIpv4,
   testIpv6,
   testLeaseTime,
@@ -392,6 +393,11 @@ export const INTERFACE_SSID_RRM_SCHEMA = (t, useDefault = false) => {
   return useDefault ? shape : shape.nullable().default(undefined);
 };
 
+const isValidHostOrIp = (v?: string) => !v || testIpv4(v) || testIpv6(v) || testFqdnHostname(v);
+const isValidWalledGardenFqdn = (v?: string) => !v || testFqdnHostname(v.replace(/^\*\./, ''));
+const isValidWalledGardenIp = (v?: string) => !v || testIpv4(v) || testIpv6(v);
+const isValidUamUrl = (v?: string) => !v || /^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(v);
+
 export const INTERFACE_CAPTIVE_SCHEMA = (t, useDefault = false) => {
   const shape = object()
     .shape({
@@ -400,14 +406,13 @@ export const INTERFACE_CAPTIVE_SCHEMA = (t, useDefault = false) => {
         .required(t('form.required'))
         .default(useDefault ? 'click-to-continue' : undefined),
       'walled-garden-fqdn': array()
-        .when('auth-mode', {
-          is: 'uam',
-          then: (schema) => schema.of(string()).min(1, t('form.required')),
-        })
+        .of(string().test('fqdn-test', t('form.invalid_fqdn'), isValidWalledGardenFqdn))
         .default(undefined),
-      'walled-garden-ipaddr': array().of(string()).default(undefined),
+      'walled-garden-ipaddr': array()
+        .of(string().test('ip-test', t('form.invalid_ip'), isValidWalledGardenIp))
+        .default(undefined),
       'web-root': string().default(undefined),
-      'idle-timeout': number().lessThan(65535).integer().default(undefined),
+      'idle-timeout': number().moreThan(-1).lessThan(65535).integer().default(undefined),
       'session-timeout': number().moreThan(-1).lessThan(65535).integer().default(undefined),
       // Only if auto-mode is "credentials"
       credentials: array()
@@ -429,7 +434,11 @@ export const INTERFACE_CAPTIVE_SCHEMA = (t, useDefault = false) => {
       'auth-server': string()
         .when('auth-mode', {
           is: (authMode) => authMode === 'radius' || authMode === 'uam',
-          then: (schema) => schema.required(t('form.required')).default(''),
+          then: (schema) =>
+            schema
+              .required(t('form.required'))
+              .test('host-or-ip-test', t('form.invalid_host'), isValidHostOrIp)
+              .default(''),
         })
         .default(undefined),
       'auth-secret': string()
@@ -442,54 +451,58 @@ export const INTERFACE_CAPTIVE_SCHEMA = (t, useDefault = false) => {
       'auth-port': number()
         .when('auth-mode', {
           is: (authMode) => authMode === 'radius' || authMode === 'uam',
-          then: (schema) => schema.required(t('form.required')).moreThan(1023).lessThan(65535).integer().default(1812),
+          then: (schema) => schema.required(t('form.required')).moreThan(1023).lessThan(65536).integer().default(1812),
           else: (schema) => schema.default(undefined),
         })
         .default(undefined),
       'acct-server': string()
         .when('auth-mode', {
           is: (authMode) => authMode === 'radius' || authMode === 'uam',
-          then: (schema) => schema.default(undefined),
+          then: (schema) => schema.test('host-or-ip-test', t('form.invalid_host'), isValidHostOrIp).default(undefined),
           else: (schema) => schema.default(undefined),
         })
         .default(undefined),
       'acct-secret': string()
-        .when('auth-mode', {
-          is: (authMode) => authMode === 'radius' || authMode === 'uam',
-          then: (schema) => schema.default(undefined),
+        .when(['auth-mode', 'acct-server'], {
+          is: (authMode, acctServer) => (authMode === 'radius' || authMode === 'uam') && Boolean(acctServer),
+          then: (schema) => schema.required(t('form.required')).default(''),
           else: (schema) => schema.default(undefined),
         })
         .default(undefined),
       'acct-port': number()
         .when('auth-mode', {
           is: (authMode) => authMode === 'radius' || authMode === 'uam',
-          then: (schema) => schema.moreThan(1023).lessThan(65535).integer().default(undefined),
+          then: (schema) => schema.moreThan(1023).lessThan(65536).integer().default(undefined),
           else: (schema) => schema.default(undefined),
         })
         .default(undefined),
       'acct-interval': number()
         .when('auth-mode', {
           is: (authMode) => authMode === 'radius' || authMode === 'uam',
-          then: (schema) => schema.positive().lessThan(65535).integer().default(undefined),
+          then: (schema) => schema.positive().lessThan(65536).integer().default(undefined),
         })
         .default(undefined),
       // Only UAM fields
       'uam-server': string()
         .when('auth-mode', {
           is: (authMode) => authMode === 'uam',
-          then: (schema) => schema.required(t('form.required')).default(''),
+          then: (schema) =>
+            schema
+              .required(t('form.required'))
+              .test('url-test', t('form.invalid_url'), isValidUamUrl)
+              .default(''),
         })
         .default(undefined),
       'uam-secret': string()
         .when('auth-mode', {
           is: (authMode) => authMode === 'uam',
-          then: (schema) => schema.default(''),
+          then: (schema) => schema.default(undefined),
         })
         .default(undefined),
       'uam-port': number()
         .when('auth-mode', {
           is: (authMode) => authMode === 'uam',
-          then: (schema) => schema.required(t('form.required')).moreThan(1023).lessThan(65535).integer().default(3990),
+          then: (schema) => schema.required(t('form.required')).moreThan(1023).lessThan(65536).integer().default(3990),
         })
         .default(undefined),
       ssid: string()
@@ -501,13 +514,24 @@ export const INTERFACE_CAPTIVE_SCHEMA = (t, useDefault = false) => {
       'mac-format': string()
         .when('auth-mode', {
           is: (authMode) => authMode === 'uam',
-          then: (schema) => schema.required(t('form.required')).default('aabbccddeeff'),
+          then: (schema) =>
+            schema
+              .oneOf([
+                'aabbccddeeff',
+                'aa-bb-cc-dd-ee-ff',
+                'aa:bb:cc:dd:ee:ff',
+                'AABBCCDDEEFF',
+                'AA:BB:CC:DD:EE:FF',
+                'AA-BB-CC-DD-EE-FF',
+              ])
+              .required(t('form.required'))
+              .default('aabbccddeeff'),
         })
         .default(undefined),
       'final-redirect-url': string()
         .when('auth-mode', {
           is: (authMode) => authMode === 'uam',
-          then: (schema) => schema.default(''),
+          then: (schema) => schema.oneOf(['default', 'uam']).default('default'),
         })
         .default(undefined),
       'mac-auth': bool().default(undefined),  
@@ -520,7 +544,10 @@ export const INTERFACE_CAPTIVE_SCHEMA = (t, useDefault = false) => {
       nasmac: string()
         .when('auth-mode', {
           is: (authMode) => authMode === 'uam',
-          then: (schema) => schema.default(undefined),
+          then: (schema) =>
+            schema
+              .test('mac-test', t('form.invalid_mac'), (v) => !v || testUcMac(v))
+              .default(undefined),
         })
         .default(undefined),
     })

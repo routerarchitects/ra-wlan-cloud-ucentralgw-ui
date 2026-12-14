@@ -22,7 +22,6 @@ const Captive = ({ editing, namePrefix }: Props) => {
       });
     } else if (e.target.value === 'uam') {
       onChange({
-        'walled-garden-fqdn': [],
         'idle-timeout': 600,
         'session-timeout': 0,
         'auth-mode': 'uam',
@@ -33,7 +32,8 @@ const Captive = ({ editing, namePrefix }: Props) => {
         'uam-port': 3990,
         'uam-server': '',
         nasid: '',
-        'final-redirect-url': 'uam',
+        'mac-format': 'aabbccddeeff',
+        'final-redirect-url': 'default',
       });
     } else if (e.target.value === 'credentials') {
       onChange({
