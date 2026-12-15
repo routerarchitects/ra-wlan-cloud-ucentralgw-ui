@@ -62,79 +62,28 @@ export const buildCaptiveConfigForAuthMode = (
 
 const ACCT_KEYS = ['acct-server', 'acct-secret', 'acct-port', 'acct-interval'] as const;
 
-const hasCaptiveValue = (val: unknown): boolean =>
-  typeof val === 'string' ? val.trim().length > 0 : val !== undefined && val !== null;
-
-const normalizeOptNumber = (val: unknown): number | undefined =>
-  val === undefined || val === null || val === '' ? undefined : Number(val);
-
 export const normalizeCaptiveForSave = (
   captive: Record<string, unknown> | undefined,
-  initialCaptive?: Record<string, unknown>,
 ): Record<string, unknown> | undefined => {
   if (!captive || typeof captive !== 'object') return captive;
 
   const next: Record<string, unknown> = { ...captive };
-  const authMode = next['auth-mode'];
-  const supportsAccounting = authMode === 'radius' || authMode === 'uam';
-  const hasAcctServer = hasCaptiveValue(next['acct-server']);
+  const supportsAccounting = next['auth-mode'] === 'radius' || next['auth-mode'] === 'uam';
+  const hasAcctServer =
+    typeof next['acct-server'] === 'string' && next['acct-server'].trim().length > 0;
 
-  if (!supportsAccounting || !hasAcctServer) {
-    for (const key of ACCT_KEYS) delete next[key];
-    return next;
-  }
-
-  const currentPort = normalizeOptNumber(next['acct-port']);
-  if (currentPort !== undefined) {
-    next['acct-port'] = currentPort;
-    return next;
-  }
-
-  // Preserve legacy configurations with an omitted acct-port unless accounting settings changed.
-  const initialSupportsAcct =
-    initialCaptive?.['auth-mode'] === 'radius' || initialCaptive?.['auth-mode'] === 'uam';
-  const initialHadAcct = initialSupportsAcct && hasCaptiveValue(initialCaptive?.['acct-server']);
-  const initialOmittedPort = normalizeOptNumber(initialCaptive?.['acct-port']) === undefined;
-  const accountingUnchanged =
-    initialHadAcct &&
-    initialOmittedPort &&
-    next['acct-server'] === initialCaptive?.['acct-server'] &&
-    next['acct-secret'] === initialCaptive?.['acct-secret'] &&
-    normalizeOptNumber(next['acct-interval']) === normalizeOptNumber(initialCaptive?.['acct-interval']);
-
-  if (accountingUnchanged) {
-    delete next['acct-port'];
+  if (supportsAccounting && hasAcctServer) {
+    const port = next['acct-port'];
+    next['acct-port'] = port === undefined || port === null || port === '' ? 1813 : port;
   } else {
-    next['acct-port'] = 1813;
+    for (const key of ACCT_KEYS) delete next[key];
   }
 
   return next;
 };
 
-const getEntryIdentifier = (entry: Record<string, unknown>): string | undefined => {
-  if (typeof entry.name === 'string' && entry.name.length > 0) return `name:${entry.name}`;
-  if (typeof entry.id === 'string' && entry.id.length > 0) return `id:${entry.id}`;
-  return undefined;
-};
-
-const findMatchingOriginalEntry = (
-  list: Record<string, unknown>[] | undefined,
-  item: Record<string, unknown>,
-  idx: number,
-): Record<string, unknown> | undefined => {
-  if (!Array.isArray(list)) return undefined;
-  const identifier = getEntryIdentifier(item);
-  if (identifier !== undefined) {
-    return list.find((entry) => entry && typeof entry === 'object' && getEntryIdentifier(entry) === identifier);
-  }
-  const candidate = list[idx];
-  if (!candidate || typeof candidate !== 'object') return undefined;
-  return getEntryIdentifier(candidate) === undefined ? candidate : undefined;
-};
-
 export const normalizeDeviceConfigCaptive = (
   config: Record<string, unknown>,
-  initialConfig?: Record<string, unknown>,
 ): Record<string, unknown> => {
   if (!config || typeof config !== 'object') return config;
 
@@ -142,36 +91,25 @@ export const normalizeDeviceConfigCaptive = (
 
   const services = next.services as Record<string, unknown> | undefined;
   if (services && typeof services === 'object' && 'captive' in services && services.captive !== undefined) {
-    const initialServices = initialConfig?.services as Record<string, unknown> | undefined;
     next.services = {
       ...services,
-      captive: normalizeCaptiveForSave(
-        services.captive as Record<string, unknown>,
-        initialServices?.captive as Record<string, unknown> | undefined,
-      ),
+      captive: normalizeCaptiveForSave(services.captive as Record<string, unknown>),
     };
   }
 
   const interfaces = next.interfaces as Record<string, unknown>[] | undefined;
   if (Array.isArray(interfaces)) {
-    const initialInterfaces = initialConfig?.interfaces as Record<string, unknown>[] | undefined;
-    next.interfaces = interfaces.map((iface, ifaceIdx) => {
+    next.interfaces = interfaces.map((iface) => {
       if (!iface || typeof iface !== 'object' || !Array.isArray(iface.ssids)) return iface;
-      const initialIface = findMatchingOriginalEntry(initialInterfaces, iface, ifaceIdx);
-      const initialSsids = initialIface?.ssids as Record<string, unknown>[] | undefined;
       return {
         ...iface,
-        ssids: (iface.ssids as Record<string, unknown>[]).map((ssid, ssidIdx) => {
+        ssids: (iface.ssids as Record<string, unknown>[]).map((ssid) => {
           if (!ssid || typeof ssid !== 'object' || !('captive' in ssid) || ssid.captive === undefined) {
             return ssid;
           }
-          const initialSsid = findMatchingOriginalEntry(initialSsids, ssid, ssidIdx);
           return {
             ...ssid,
-            captive: normalizeCaptiveForSave(
-              ssid.captive as Record<string, unknown>,
-              initialSsid?.captive as Record<string, unknown> | undefined,
-            ),
+            captive: normalizeCaptiveForSave(ssid.captive as Record<string, unknown>),
           };
         }),
       };

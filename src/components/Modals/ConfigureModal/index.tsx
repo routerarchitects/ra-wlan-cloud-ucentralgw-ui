@@ -63,7 +63,7 @@ const _ConfigureModal = ({ serialNumber, modalProps }: ConfigureModalProps) => {
       const config = JSON.parse(newConfig);
       // Preserve uuid from original configuration if not already present
       const originalConfig = getDevice.data?.configuration as Record<string, any> | undefined;
-      const normalizedConfig = normalizeDeviceConfigCaptive(config, originalConfig);
+      const normalizedConfig = normalizeDeviceConfigCaptive(config);
       const configToSend = {
         ...normalizedConfig,
         ...(originalConfig?.uuid && !normalizedConfig.uuid && { uuid: originalConfig.uuid }),
