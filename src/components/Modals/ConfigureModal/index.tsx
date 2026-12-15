@@ -18,7 +18,10 @@ import { useTranslation } from 'react-i18next';
 import { PushButton } from '../../Buttons/PushButton';
 import { Modal } from '../Modal';
 import { FileInputButton } from 'components/Buttons/FileInputButton';
-import { normalizeDeviceConfigCaptive } from 'components/ConfigurationDisplay/common/utils/captiveUtils';
+import {
+  normalizeDeviceConfigCaptive,
+  resolveCaptiveDeviceType,
+} from 'components/ConfigurationDisplay/common/utils/captiveUtils';
 import DeviceTypeConfigurationDisplay from 'components/ConfigurationDisplay/DeviceTypeConfigurationDisplay';
 import { useConfigureDevice } from 'hooks/Network/Commands';
 import { useGetDevice } from 'hooks/Network/Devices';
@@ -63,7 +66,8 @@ const _ConfigureModal = ({ serialNumber, modalProps }: ConfigureModalProps) => {
       const config = JSON.parse(newConfig);
       // Preserve uuid from original configuration if not already present
       const originalConfig = getDevice.data?.configuration as Record<string, any> | undefined;
-      const normalizedConfig = normalizeDeviceConfigCaptive(config);
+      const captiveDeviceType = resolveCaptiveDeviceType(getDevice.data?.deviceType);
+      const normalizedConfig = normalizeDeviceConfigCaptive(config, captiveDeviceType);
       const configToSend = {
         ...normalizedConfig,
         ...(originalConfig?.uuid && !normalizedConfig.uuid && { uuid: originalConfig.uuid }),

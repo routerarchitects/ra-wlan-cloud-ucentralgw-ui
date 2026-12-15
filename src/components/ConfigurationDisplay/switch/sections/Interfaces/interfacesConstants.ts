@@ -1,4 +1,5 @@
 import { object, number, string, array, bool, lazy } from 'yup';
+import { getDefaultCaptiveAcctPort } from '../../../common/utils/captiveUtils';
 import {
   isValidPortRange,
   isValidPortRanges,
@@ -484,7 +485,8 @@ export const INTERFACE_CAPTIVE_SCHEMA = (t, useDefault = false) => {
       'acct-port': number()
         .when(['auth-mode', 'acct-server'], {
           is: (authMode, acctServer) => (authMode === 'radius' || authMode === 'uam') && hasCaptiveValue(acctServer),
-          then: (schema) => schema.moreThan(1023).lessThan(65536).integer().default(1813),
+          then: (schema) =>
+            schema.moreThan(1023).lessThan(65536).integer().default(getDefaultCaptiveAcctPort('radius', 'switch')),
           else: (schema) =>
             schema.when('auth-mode', {
               is: (authMode) => authMode === 'radius' || authMode === 'uam',

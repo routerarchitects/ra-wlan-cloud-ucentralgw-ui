@@ -1,4 +1,5 @@
 import { object, number, string, array, bool, lazy } from 'yup';
+import { getDefaultCaptiveAcctPort } from '../../../common/utils/captiveUtils';
 import {
   isValidPortRange,
   isValidPortRanges,
@@ -489,13 +490,19 @@ export const INTERFACE_CAPTIVE_SCHEMA = (t, useDefault = false) => {
         .default(undefined),
       'acct-port': number()
         .when(['auth-mode', 'acct-server'], {
-          is: (authMode, acctServer) => (authMode === 'radius' || authMode === 'uam') && hasCaptiveValue(acctServer),
-          then: (schema) => schema.moreThan(1023).lessThan(65536).integer().default(1813),
+          is: (authMode, acctServer) => authMode === 'radius' && hasCaptiveValue(acctServer),
+          then: (schema) =>
+            schema.moreThan(1023).lessThan(65536).integer().default(getDefaultCaptiveAcctPort('radius', 'ap')),
           else: (schema) =>
-            schema.when('auth-mode', {
-              is: (authMode) => authMode === 'radius' || authMode === 'uam',
-              then: (s) => s.moreThan(1023).lessThan(65536).integer().default(undefined),
-              else: (s) => s.default(undefined),
+            schema.when(['auth-mode', 'acct-server'], {
+              is: (authMode, acctServer) => authMode === 'uam' && hasCaptiveValue(acctServer),
+              then: (s) => s.moreThan(1023).lessThan(65536).integer().default(getDefaultCaptiveAcctPort('uam', 'ap')),
+              else: (s) =>
+                s.when('auth-mode', {
+                  is: (authMode) => authMode === 'radius' || authMode === 'uam',
+                  then: (s2) => s2.moreThan(1023).lessThan(65536).integer().default(undefined),
+                  else: (s2) => s2.default(undefined),
+                }),
             }),
         })
         .default(undefined),

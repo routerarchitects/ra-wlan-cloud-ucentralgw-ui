@@ -60,10 +60,30 @@ export const buildCaptiveConfigForAuthMode = (
   return next;
 };
 
+export type CaptiveDeviceType = 'ap' | 'switch' | 'olg';
+
+export const resolveCaptiveDeviceType = (deviceType?: string): CaptiveDeviceType => {
+  const normalized = deviceType?.toLowerCase();
+  if (normalized === 'switch' || normalized === 'ols') return 'switch';
+  if (normalized === 'olg') return 'olg';
+  return 'ap';
+};
+
+export const getDefaultCaptiveAcctPort = (
+  authMode?: unknown,
+  deviceType: CaptiveDeviceType = 'ap',
+): number => {
+  if (deviceType === 'switch' || deviceType === 'olg') {
+    return 1812;
+  }
+  return authMode === 'uam' ? 1812 : 1813;
+};
+
 const ACCT_KEYS = ['acct-server', 'acct-secret', 'acct-port', 'acct-interval'] as const;
 
 export const normalizeCaptiveForSave = (
   captive: Record<string, unknown> | undefined,
+  deviceType: CaptiveDeviceType = 'ap',
 ): Record<string, unknown> | undefined => {
   if (!captive || typeof captive !== 'object') return captive;
 
@@ -74,7 +94,8 @@ export const normalizeCaptiveForSave = (
 
   if (supportsAccounting && hasAcctServer) {
     const port = next['acct-port'];
-    next['acct-port'] = port === undefined || port === null || port === '' ? 1813 : port;
+    const defaultPort = getDefaultCaptiveAcctPort(next['auth-mode'], deviceType);
+    next['acct-port'] = port === undefined || port === null || port === '' ? defaultPort : port;
   } else {
     for (const key of ACCT_KEYS) delete next[key];
   }
@@ -84,6 +105,7 @@ export const normalizeCaptiveForSave = (
 
 export const normalizeDeviceConfigCaptive = (
   config: Record<string, unknown>,
+  deviceType: CaptiveDeviceType = 'ap',
 ): Record<string, unknown> => {
   if (!config || typeof config !== 'object') return config;
 
@@ -93,7 +115,7 @@ export const normalizeDeviceConfigCaptive = (
   if (services && typeof services === 'object' && 'captive' in services && services.captive !== undefined) {
     next.services = {
       ...services,
-      captive: normalizeCaptiveForSave(services.captive as Record<string, unknown>),
+      captive: normalizeCaptiveForSave(services.captive as Record<string, unknown>, deviceType),
     };
   }
 
@@ -109,7 +131,7 @@ export const normalizeDeviceConfigCaptive = (
           }
           return {
             ...ssid,
-            captive: normalizeCaptiveForSave(ssid.captive as Record<string, unknown>),
+            captive: normalizeCaptiveForSave(ssid.captive as Record<string, unknown>, deviceType),
           };
         }),
       };
