@@ -26,7 +26,7 @@ interface Props {
   authMode?: string;
   isAcctServerRequired?: boolean;
   isAcctSecretRequired?: boolean;
-  onAcctPortBlur?: () => void;
+  onAcctServerInput?: (e: React.FormEvent<HTMLDivElement>) => void;
 }
 
 const CaptiveForm = ({
@@ -36,7 +36,7 @@ const CaptiveForm = ({
   authMode,
   isAcctServerRequired,
   isAcctSecretRequired,
-  onAcctPortBlur,
+  onAcctServerInput,
 }: Props) => {
   const fieldProps = (suffix: string, label: string, definitionPrefix = 'service.captive') => ({
     name: `${namePrefix}.${suffix}`,
@@ -214,20 +214,20 @@ const CaptiveForm = ({
                   RADIUS Accounting
                 </Heading>
                 <SimpleGrid minChildWidth="260px" spacing={4} w="100%">
-                  <StringField
-                    {...fieldProps('acct-server', 'Accounting Server', 'service.captive.radius')}
-                    placeholder="e.g. radius.example.com"
-                    isRequired={isAcctServerRequired}
-                    emptyIsUndefined
-                  />
-                  <Box onBlur={onAcctPortBlur}>
-                    <NumberField
-                      {...fieldProps('acct-port', 'Accounting Port', 'service.captive.radius')}
-                      placeholder="Default: 1813"
+                  <Box onInput={onAcctServerInput}>
+                    <StringField
+                      {...fieldProps('acct-server', 'Accounting Server', 'service.captive.radius')}
+                      placeholder="e.g. radius.example.com"
+                      isRequired={isAcctServerRequired}
                       emptyIsUndefined
-                      acceptEmptyValue
                     />
                   </Box>
+                  <NumberField
+                    {...fieldProps('acct-port', 'Accounting Port', 'service.captive.radius')}
+                    placeholder="Default: 1813"
+                    emptyIsUndefined
+                    acceptEmptyValue
+                  />
                   <StringField
                     {...fieldProps('acct-secret', 'Accounting Shared Secret', 'service.captive.radius')}
                     placeholder="Enter shared secret"
