@@ -30,7 +30,6 @@ export const buildCaptiveConfigForAuthMode = (
     ...(current ?? {}),
     'auth-mode': nextMode,
     'idle-timeout': current?.['idle-timeout'] ?? 600,
-    'session-timeout': current?.['session-timeout'] ?? 0,
   };
 
   if (nextMode !== 'credentials') {
