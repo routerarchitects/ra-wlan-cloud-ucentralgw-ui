@@ -1,15 +1,15 @@
 import React, { useCallback, useState, useEffect } from 'react';
-import { Box } from '@chakra-ui/react';
+import { Box, Grid } from '@chakra-ui/react';
 import { Formik } from 'formik';
 import PropTypes from 'prop-types';
 import isEqual from 'react-fast-compare';
 import { useTranslation } from 'react-i18next';
-import Masonry from 'react-masonry-css';
 import { v4 as uuid } from 'uuid';
 import InternalFormAccess from '../../../common/components/InternalFormAccess';
 import SectionGeneralCard from '../../../common/components/SectionGeneralCard';
 import SubSectionPicker from '../../../common/components/SubSectionPicker';
 import AirtimePolicies from './AirtimePolicies';
+import Captive from './Captive';
 import DataPlane from './DataPlane';
 import DhcpRelay from './DhcpRelay';
 import FacebookWifi from './FacebookWifi';
@@ -109,13 +109,11 @@ const ServicesSection = ({ editing, setSection, sectionInformation, removeSub })
         <>
                     <InternalFormAccess shouldValidate={sectionInformation?.shouldValidate} />
           <Box w="100%" overflowX="auto">
-            <Masonry
-              breakpointCols={{
-                default: 2,
-                1100: 1,
-              }}
-              className="my-masonry-grid"
-              columnClassName="my-masonry-grid_column"
+            <Grid
+              templateColumns={{ base: '1fr', lg: 'repeat(2, minmax(0, 1fr))' }}
+              gridAutoFlow="dense"
+              gap={4}
+              alignItems="start"
             >
             <SectionGeneralCard
               editing={editing}
@@ -125,6 +123,7 @@ const ServicesSection = ({ editing, setSection, sectionInformation, removeSub })
                   editing={editing}
                   subsections={[
                     'airtime-policies',
+                    'captive',
                     'data-plane',
                     'dhcp-relay',
                     'facebook-wifi',
@@ -150,6 +149,7 @@ const ServicesSection = ({ editing, setSection, sectionInformation, removeSub })
               }
             />
             {isSubSectionActive('airtime-policies') && <AirtimePolicies editing={editing} />}
+            {isSubSectionActive('captive') && <Captive editing={editing} />}
             {isSubSectionActive('data-plane') && <DataPlane editing={editing} />}
             {isSubSectionActive('dhcp-relay') && <DhcpRelay isEditing={editing} />}
             {isSubSectionActive('facebook-wifi') && <FacebookWifi editing={editing} />}
@@ -169,7 +169,7 @@ const ServicesSection = ({ editing, setSection, sectionInformation, removeSub })
             {isSubSectionActive('rtty') && <Rtty editing={editing} />}
             {isSubSectionActive('ssh') && <Ssh editing={editing} />}
             {isSubSectionActive('wifi-steering') && <WifiSteering editing={editing} />}
-            </Masonry>
+            </Grid>
           </Box>
         </>
       )}

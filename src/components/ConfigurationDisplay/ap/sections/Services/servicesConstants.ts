@@ -1,5 +1,6 @@
 import { object, number, string, array, bool } from 'yup';
 import { testFqdnHostname, testIpv4, testLength, testUcMac } from '../../../common/utils/formTests';
+import { INTERFACE_CAPTIVE_SCHEMA } from '../Interfaces/interfacesConstants';
 
 export const SERVICES_FINGERPRINT_SCHEMA = (t, useDefault = false) => {
   const shape = object().shape({
@@ -121,6 +122,7 @@ export const SERVICES_GPS_SCHEMA = (t, useDefault = false) => {
 export const SERVICES_SSH_SCHEMA = (t, useDefault = false) => {
   const shape = object().shape({
     port: number().required(t('form.required')).moreThan(-1).lessThan(65536).integer().default(22),
+    'idle-timeout': number().moreThan(-1).lessThan(601).integer().default(60),
     'password-authentication': bool().default(true),
     'authorized-keys': array()
       .of(string())
@@ -335,6 +337,7 @@ export const SERVICES_SCHEMA = (t, useDefault = false) =>
       gps: SERVICES_GPS_SCHEMA(t, useDefault),
       'dhcp-relay': SERVICES_DHCP_RELAY_SCHEMA(t, useDefault),
       fingerprint: SERVICES_FINGERPRINT_SCHEMA(t, useDefault),
+      captive: INTERFACE_CAPTIVE_SCHEMA(t, useDefault),
     }),
   });
 
@@ -380,6 +383,8 @@ export const getSubSectionDefaults = (t, sub) => {
       return SERVICES_DHCP_RELAY_SCHEMA(t, true).cast();
     case 'fingerprint':
       return SERVICES_FINGERPRINT_SCHEMA(t, true).cast();
+    case 'captive':
+      return { 'auth-mode': 'click-to-continue', 'idle-timeout': 600 };
     default:
       return null;
   }

@@ -17,6 +17,7 @@ export interface NumberFieldProps extends FieldProps {
   acceptEmptyValue?: boolean;
   w?: string | number;
   conversionFactor?: number;
+  placeholder?: string;
 }
 
 const _NumberField: React.FC<NumberFieldProps> = ({
@@ -30,6 +31,7 @@ const _NumberField: React.FC<NumberFieldProps> = ({
   acceptEmptyValue = false,
   definitionKey,
   conversionFactor,
+  placeholder,
 }) => {
   const { value, error, isError, onChange, onBlur } = useFastField<number | string | undefined>({
     name,
@@ -62,6 +64,7 @@ const _NumberField: React.FC<NumberFieldProps> = ({
       isDisabled={isDisabled}
       w={w}
       definitionKey={definitionKey}
+      placeholder={placeholder}
     />
   );
 };
