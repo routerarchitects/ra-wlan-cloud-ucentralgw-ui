@@ -111,17 +111,25 @@ export const normalizeCaptiveForSave = (
   return next;
 };
 
-const findMatchingByNameOrIndex = (
+const getEntryIdentifier = (entry: Record<string, unknown>): string | undefined => {
+  if (typeof entry.name === 'string' && entry.name.length > 0) return `name:${entry.name}`;
+  if (typeof entry.id === 'string' && entry.id.length > 0) return `id:${entry.id}`;
+  return undefined;
+};
+
+const findMatchingOriginalEntry = (
   list: Record<string, unknown>[] | undefined,
   item: Record<string, unknown>,
   idx: number,
 ): Record<string, unknown> | undefined => {
   if (!Array.isArray(list)) return undefined;
-  if (typeof item.name === 'string' && item.name.length > 0) {
-    const byName = list.find((entry) => entry?.name === item.name);
-    if (byName) return byName;
+  const identifier = getEntryIdentifier(item);
+  if (identifier !== undefined) {
+    return list.find((entry) => entry && typeof entry === 'object' && getEntryIdentifier(entry) === identifier);
   }
-  return list[idx];
+  const candidate = list[idx];
+  if (!candidate || typeof candidate !== 'object') return undefined;
+  return getEntryIdentifier(candidate) === undefined ? candidate : undefined;
 };
 
 export const normalizeDeviceConfigCaptive = (
@@ -149,7 +157,7 @@ export const normalizeDeviceConfigCaptive = (
     const initialInterfaces = initialConfig?.interfaces as Record<string, unknown>[] | undefined;
     next.interfaces = interfaces.map((iface, ifaceIdx) => {
       if (!iface || typeof iface !== 'object' || !Array.isArray(iface.ssids)) return iface;
-      const initialIface = findMatchingByNameOrIndex(initialInterfaces, iface, ifaceIdx);
+      const initialIface = findMatchingOriginalEntry(initialInterfaces, iface, ifaceIdx);
       const initialSsids = initialIface?.ssids as Record<string, unknown>[] | undefined;
       return {
         ...iface,
@@ -157,7 +165,7 @@ export const normalizeDeviceConfigCaptive = (
           if (!ssid || typeof ssid !== 'object' || !('captive' in ssid) || ssid.captive === undefined) {
             return ssid;
           }
-          const initialSsid = findMatchingByNameOrIndex(initialSsids, ssid, ssidIdx);
+          const initialSsid = findMatchingOriginalEntry(initialSsids, ssid, ssidIdx);
           return {
             ...ssid,
             captive: normalizeCaptiveForSave(
