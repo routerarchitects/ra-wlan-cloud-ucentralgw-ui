@@ -10,7 +10,6 @@ type Props = {
 
 const Captive = ({ editing, namePrefix }: Props) => {
   const { value, onChange } = useFastField({ name: namePrefix });
-  const { onChange: onAcctPortChange } = useFastField({ name: `${namePrefix}.acct-port` });
 
   const handleAuthModeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     onChange(buildCaptiveConfigForAuthMode(value as Record<string, unknown> | undefined, e.target.value));
@@ -29,17 +28,6 @@ const Captive = ({ editing, namePrefix }: Props) => {
     (acctPort !== undefined && acctPort !== null && acctPort !== '') ||
     (acctInterval !== undefined && acctInterval !== null && acctInterval !== '');
 
-  const handleAcctServerInput = React.useCallback(
-    (e: React.FormEvent<HTMLDivElement>) => {
-      if (!editing) return;
-      const nextServer = (e.target as HTMLInputElement).value;
-      if (nextServer?.trim().length > 0 && (acctPort === undefined || acctPort === null || acctPort === '')) {
-        onAcctPortChange(1813);
-      }
-    },
-    [editing, acctPort, onAcctPortChange],
-  );
-
   return (
     <CaptiveForm
       isDisabled={!editing}
@@ -48,7 +36,6 @@ const Captive = ({ editing, namePrefix }: Props) => {
       onAuthModeChange={handleAuthModeChange}
       isAcctServerRequired={hasAcctServer || hasAnyAcctParam}
       isAcctSecretRequired={hasAcctServer}
-      onAcctServerInput={handleAcctServerInput}
     />
   );
 };

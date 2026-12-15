@@ -26,7 +26,6 @@ interface Props {
   authMode?: string;
   isAcctServerRequired?: boolean;
   isAcctSecretRequired?: boolean;
-  onAcctServerInput?: (e: React.FormEvent<HTMLDivElement>) => void;
 }
 
 const CaptiveForm = ({
@@ -36,7 +35,6 @@ const CaptiveForm = ({
   authMode,
   isAcctServerRequired,
   isAcctSecretRequired,
-  onAcctServerInput,
 }: Props) => {
   const fieldProps = (suffix: string, label: string, definitionPrefix = 'service.captive') => ({
     name: `${namePrefix}.${suffix}`,
@@ -214,14 +212,12 @@ const CaptiveForm = ({
                   RADIUS Accounting
                 </Heading>
                 <SimpleGrid minChildWidth="260px" spacing={4} w="100%">
-                  <Box onInput={onAcctServerInput}>
-                    <StringField
-                      {...fieldProps('acct-server', 'Accounting Server', 'service.captive.radius')}
-                      placeholder="e.g. radius.example.com"
-                      isRequired={isAcctServerRequired}
-                      emptyIsUndefined
-                    />
-                  </Box>
+                  <StringField
+                    {...fieldProps('acct-server', 'Accounting Server', 'service.captive.radius')}
+                    placeholder="e.g. radius.example.com"
+                    isRequired={isAcctServerRequired}
+                    emptyIsUndefined
+                  />
                   <NumberField
                     {...fieldProps('acct-port', 'Accounting Port', 'service.captive.radius')}
                     placeholder="Default: 1813"

@@ -59,3 +59,116 @@ export const buildCaptiveConfigForAuthMode = (
 
   return next;
 };
+
+const ACCT_KEYS = ['acct-server', 'acct-secret', 'acct-port', 'acct-interval'] as const;
+
+const hasCaptiveValue = (val: unknown): boolean =>
+  typeof val === 'string' ? val.trim().length > 0 : val !== undefined && val !== null;
+
+const normalizeOptNumber = (val: unknown): number | undefined =>
+  val === undefined || val === null || val === '' ? undefined : Number(val);
+
+export const normalizeCaptiveForSave = (
+  captive: Record<string, unknown> | undefined,
+  initialCaptive?: Record<string, unknown>,
+): Record<string, unknown> | undefined => {
+  if (!captive || typeof captive !== 'object') return captive;
+
+  const next: Record<string, unknown> = { ...captive };
+  const authMode = next['auth-mode'];
+  const supportsAccounting = authMode === 'radius' || authMode === 'uam';
+  const hasAcctServer = hasCaptiveValue(next['acct-server']);
+
+  if (!supportsAccounting || !hasAcctServer) {
+    for (const key of ACCT_KEYS) delete next[key];
+    return next;
+  }
+
+  const currentPort = normalizeOptNumber(next['acct-port']);
+  if (currentPort !== undefined) {
+    next['acct-port'] = currentPort;
+    return next;
+  }
+
+  // Preserve legacy configurations with an omitted acct-port unless accounting settings changed.
+  const initialSupportsAcct =
+    initialCaptive?.['auth-mode'] === 'radius' || initialCaptive?.['auth-mode'] === 'uam';
+  const initialHadAcct = initialSupportsAcct && hasCaptiveValue(initialCaptive?.['acct-server']);
+  const initialOmittedPort = normalizeOptNumber(initialCaptive?.['acct-port']) === undefined;
+  const accountingUnchanged =
+    initialHadAcct &&
+    initialOmittedPort &&
+    next['acct-server'] === initialCaptive?.['acct-server'] &&
+    next['acct-secret'] === initialCaptive?.['acct-secret'] &&
+    normalizeOptNumber(next['acct-interval']) === normalizeOptNumber(initialCaptive?.['acct-interval']);
+
+  if (accountingUnchanged) {
+    delete next['acct-port'];
+  } else {
+    next['acct-port'] = 1813;
+  }
+
+  return next;
+};
+
+const findMatchingByNameOrIndex = (
+  list: Record<string, unknown>[] | undefined,
+  item: Record<string, unknown>,
+  idx: number,
+): Record<string, unknown> | undefined => {
+  if (!Array.isArray(list)) return undefined;
+  if (typeof item.name === 'string' && item.name.length > 0) {
+    const byName = list.find((entry) => entry?.name === item.name);
+    if (byName) return byName;
+  }
+  return list[idx];
+};
+
+export const normalizeDeviceConfigCaptive = (
+  config: Record<string, unknown>,
+  initialConfig?: Record<string, unknown>,
+): Record<string, unknown> => {
+  if (!config || typeof config !== 'object') return config;
+
+  const next: Record<string, unknown> = { ...config };
+
+  const services = next.services as Record<string, unknown> | undefined;
+  if (services && typeof services === 'object' && 'captive' in services && services.captive !== undefined) {
+    const initialServices = initialConfig?.services as Record<string, unknown> | undefined;
+    next.services = {
+      ...services,
+      captive: normalizeCaptiveForSave(
+        services.captive as Record<string, unknown>,
+        initialServices?.captive as Record<string, unknown> | undefined,
+      ),
+    };
+  }
+
+  const interfaces = next.interfaces as Record<string, unknown>[] | undefined;
+  if (Array.isArray(interfaces)) {
+    const initialInterfaces = initialConfig?.interfaces as Record<string, unknown>[] | undefined;
+    next.interfaces = interfaces.map((iface, ifaceIdx) => {
+      if (!iface || typeof iface !== 'object' || !Array.isArray(iface.ssids)) return iface;
+      const initialIface = findMatchingByNameOrIndex(initialInterfaces, iface, ifaceIdx);
+      const initialSsids = initialIface?.ssids as Record<string, unknown>[] | undefined;
+      return {
+        ...iface,
+        ssids: (iface.ssids as Record<string, unknown>[]).map((ssid, ssidIdx) => {
+          if (!ssid || typeof ssid !== 'object' || !('captive' in ssid) || ssid.captive === undefined) {
+            return ssid;
+          }
+          const initialSsid = findMatchingByNameOrIndex(initialSsids, ssid, ssidIdx);
+          return {
+            ...ssid,
+            captive: normalizeCaptiveForSave(
+              ssid.captive as Record<string, unknown>,
+              initialSsid?.captive as Record<string, unknown> | undefined,
+            ),
+          };
+        }),
+      };
+    });
+  }
+
+  return next;
+};
